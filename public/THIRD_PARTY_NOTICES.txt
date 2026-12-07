@@ -1,0 +1,12 @@
+Morrow public asset notices
+
+Expo template and Expo Router assets: MIT, copyright 650 Industries, Inc.
+See licenses/expo-MIT.txt and the LICENSE files in the npm dependencies.
+The original template includes Expo and React logos. Those names and logos identify their respective projects and do not imply endorsement.
+
+Tarot illustration and navigation icons: project SVG component source.
+Tarot meanings: original English reflection text prepared for this project.
+quiet-orbit.wav: original synthesized ambient audio prepared for this project.
+Profile photos are selected and stored locally by each visitor; no visitor photo is included in the build.
+
+Typography uses the visitor platform's system fonts; the current web build does not redistribute a separate font file. If later builds add font files, retain the corresponding upstream font license.
