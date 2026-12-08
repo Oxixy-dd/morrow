@@ -4,6 +4,7 @@ import { AccessibilityInfo, Animated, Platform, StyleSheet, Text, View } from 'r
 
 import { Icon } from '@/components/icon';
 import { TarotCard } from '@/components/tarot-card';
+import { TarotInspiration } from '@/components/tarot-inspiration';
 import { Button, Card, PageHeader, Screen, SectionTitle, styles } from '@/components/ui';
 import { colors, serif } from '@/constants/theme';
 import { createDailyTarot } from '@/services/tarot';
@@ -66,20 +67,7 @@ export default function TodayScreen() {
         <Text style={styles.eyebrow}>TODAY’S AFFIRMATION</Text>
         <Text style={s.quote}>“{reading ? reading.affirmation : 'I can begin this day at my own pace.'}”</Text>
       </Card>
-      <View style={s.details}>
-        <Card style={s.detailCard}>
-          <View style={s.swatch} />
-          <Text style={styles.small}>Lucky Color</Text>
-          <Text style={s.detailTitle}>Soft lavender</Text>
-          <Text style={styles.small}>A little calm to carry with you.</Text>
-        </Card>
-        <Card style={[s.detailCard, { backgroundColor: colors.blue }]}>
-          <Icon name="sun" color={colors.gold} size={30} />
-          <Text style={styles.small}>Outfit Inspiration</Text>
-          <Text style={s.detailTitle}>Soft & effortless</Text>
-          <Text style={styles.small}>Cream knits, relaxed denim, a touch of gold.</Text>
-        </Card>
-      </View>
+      <TarotInspiration card={reading} />
       <Text style={s.footer}>A little reflection, a little wonder. Always your own path.</Text>
     </Screen>
   );
@@ -99,9 +87,5 @@ const s = StyleSheet.create({
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 3 },
   affirmation: { backgroundColor: '#F1ECF7', alignItems: 'center', paddingVertical: 27 },
   quote: { fontFamily: serif, fontSize: 22, lineHeight: 32, textAlign: 'center', color: colors.text },
-  details: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
-  detailCard: { flex: 1, minWidth: 135, padding: 18, gap: 10 },
-  swatch: { height: 30, width: 30, borderRadius: 15, backgroundColor: '#BBAAD6', borderWidth: 4, borderColor: '#E9E1F2' },
-  detailTitle: { fontSize: 16, lineHeight: 23, fontWeight: '600', color: colors.text },
   footer: { fontSize: 11, color: colors.secondaryText, textAlign: 'center', lineHeight: 19 },
 });

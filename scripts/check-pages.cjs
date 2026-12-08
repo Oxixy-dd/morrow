@@ -20,7 +20,7 @@ for (const route of routes) {
 assert.ok(fs.existsSync(path.join(dist, '.nojekyll')), 'Missing .nojekyll');
 assert.ok(fs.existsSync(path.join(dist, 'favicon.ico')), 'Missing favicon');
 const audio = fs.readdirSync(path.join(dist, 'assets', 'assets', 'audio')).filter(file => file.endsWith('.wav'));
-assert.equal(audio.length, 1, 'Expected bundled local audio');
+assert.equal(audio.length, 3, 'Expected all three bundled local sounds');
 const sources = fs.readdirSync(path.join(dist, '_expo', 'static', 'js', 'web')).filter(file => file.endsWith('.js'));
 const bundles = sources.map(file => fs.readFileSync(path.join(dist, '_expo', 'static', 'js', 'web', file), 'utf8')).join('\n');
 assert.ok(bundles.includes('/morrow/assets/'), 'Bundled asset URLs need the /morrow prefix');

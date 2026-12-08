@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -5,29 +6,41 @@ import { HealingAudio } from '@/components/audio-player';
 import { Button, Card, PageHeader, Screen, SectionTitle, styles } from '@/components/ui';
 import { colors, serif } from '@/constants/theme';
 import { moods, reflectionPrompts } from '@/data/journal';
+import { historyDates } from '@/services/history';
 import { localStore } from '@/services/storage';
 import { useLocalData } from '@/state/local-data';
 import type { MoodId } from '@/types/models';
-import { dateLabel } from '@/utils/date';
+import { dateLabel, isLocalDate } from '@/utils/date';
 
 export default function JournalScreen() {
+  const { date } = useLocalSearchParams<{ date?: string | string[] }>();
+  const { data, today } = useLocalData();
+  const requested = typeof date === 'string' && isLocalDate(date) && date <= today && data.journals[date] ? date : undefined;
+  return <JournalPage key={requested ?? 'today'} initialDate={requested ?? today} />;
+}
+
+function JournalPage({ initialDate }: { initialDate: string }) {
   const { data, today } = useLocalData();
   // Keep an open draft attached to its original local day across midnight.
-  const [selectedDate, setSelectedDate] = useState(today);
+  const [selectedDate, setSelectedDate] = useState(initialDate);
+  const [showHistory, setShowHistory] = useState(false);
   const [historyLimit, setHistoryLimit] = useState(10);
-  const dates = Object.keys(data.journals).sort().reverse();
-  return <Screen key={selectedDate}>
-    <JournalEditor key={selectedDate} date={selectedDate} onToday={() => setSelectedDate(today)} />
-    <Card>
+  const dates = historyDates(data, today).filter(date => data.journals[date]);
+  return <Screen>
+    <PageHeader eyebrow="A MOMENT FOR YOU" title="Let it all settle." subtitle={`${dateLabel(selectedDate)} · ${selectedDate.slice(0, 4)}`} icon="moon" />
+    {selectedDate !== today ? <Button title="Back to Today" secondary onPress={() => setSelectedDate(today)} /> : null}
+    <Button title={showHistory ? 'Hide Past Entries' : 'Review Past Entries'} icon="calendar" secondary onPress={() => setShowHistory(value => !value)} />
+    {showHistory ? <Card>
       <SectionTitle title="Your past pages" note={`${dates.length} ${dates.length === 1 ? 'entry' : 'entries'}`} />
-      {dates.length ? dates.slice(0, historyLimit).map(date => <View key={date} style={{ gap: 6, paddingVertical: 8 }}><Text style={styles.body}>{dateLabel(date)} · {date.slice(0, 4)}</Text><Text numberOfLines={2} style={styles.small}>{data.journals[date].text}</Text><Button title={`Edit journal for ${date}`} secondary onPress={() => setSelectedDate(date)} /></View>) : <Text style={styles.body}>Your first saved entry will appear here. A few honest words are enough.</Text>}
+      {dates.length ? dates.slice(0, historyLimit).map(date => <View key={date} style={{ gap: 6, paddingVertical: 8 }}><Text style={styles.body}>{dateLabel(date)} · {date.slice(0, 4)}</Text><Text numberOfLines={2} style={styles.small}>{data.journals[date].text}</Text><Button title={`Read journal for ${date}`} secondary onPress={() => { setSelectedDate(date); setShowHistory(false); }} /></View>) : <Text style={styles.body}>Your first saved entry will appear here. A few honest words are enough.</Text>}
       {dates.length > historyLimit ? <Button title="Show More Entries" secondary onPress={() => setHistoryLimit(value => value + 10)} /> : null}
-    </Card>
+    </Card> : null}
+    <JournalEditor key={selectedDate} date={selectedDate} />
   </Screen>;
 }
 
-function JournalEditor({ date, onToday }: { date: string; onToday: () => void }) {
-  const { data, today, commit } = useLocalData();
+function JournalEditor({ date }: { date: string }) {
+  const { data, commit } = useLocalData();
   const saved = data.journals[date];
   const [mood, setMood] = useState<MoodId | null>(saved?.mood ?? null);
   const [entry, setEntry] = useState(saved?.text ?? '');
@@ -62,8 +75,6 @@ function JournalEditor({ date, onToday }: { date: string; onToday: () => void })
 
   return (
     <>
-      <PageHeader eyebrow="A MOMENT FOR YOU" title="Let it all settle." subtitle={`${dateLabel(date)} · ${date.slice(0, 4)}`} icon="moon" />
-      {date !== today ? <Button title="Back to Today" secondary onPress={onToday} /> : null}
       <Card>
         <SectionTitle title="How are you feeling?" />
         <Text style={styles.body}>There’s no right way to feel. Start where you are.</Text>

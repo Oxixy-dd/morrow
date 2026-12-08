@@ -1,4 +1,5 @@
 import { tarotDeck } from '../data/tarot';
+import { inspirationForCard } from '../data/tarot-inspiration';
 import type { DailyTarot } from '../types/models';
 
 export function createDailyTarot(date: string, instant: Date, random: () => number = Math.random): DailyTarot {
@@ -12,5 +13,10 @@ export function createDailyTarot(date: string, instant: Date, random: () => numb
     guidance: `${meaning} ${card.explanation} ${orientation === 'upright' ? 'Choose one small action that brings this idea into your day.' : 'Take this as an invitation to pause and adjust, rather than a prediction of what will happen.'}`,
     affirmation: orientation === 'upright' ? 'I can meet this day with curiosity, care, and one thoughtful step.' : 'I can pause, listen to my needs, and choose a gentler next step.',
     drawnAt: instant.toISOString(),
+    inspiration: inspirationForCard(card.id, orientation === 'reversed'),
   };
+}
+
+export function getTarotInspiration(card: DailyTarot) {
+  return card.inspiration ?? inspirationForCard(card.cardId, card.orientation === 'reversed');
 }

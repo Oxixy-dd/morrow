@@ -23,6 +23,10 @@ export function validateProfile(profile: UserProfile, today = localDateKey()): s
 }
 
 export function isTarot(value: unknown): value is DailyTarot {
+  if (isObject(value) && value.inspiration !== undefined) {
+    const item = value.inspiration;
+    if (!isObject(item) || !['colorName', 'colorNote', 'outfitTitle', 'outfitDescription'].every(key => typeof item[key] === 'string') || typeof item.colorHex !== 'string' || !/^#[0-9a-f]{6}$/i.test(item.colorHex)) return false;
+  }
   return isObject(value) && isLocalDate(value.date) && ['cardId', 'cardName', 'meaning', 'explanation', 'theme', 'guidance', 'affirmation', 'drawnAt'].every(key => typeof value[key] === 'string') && (value.orientation === 'upright' || value.orientation === 'reversed') && (value.category === 'Major Arcana' || value.category === 'Minor Arcana') && (value.suit === undefined || ['Wands', 'Cups', 'Swords', 'Pentacles'].includes(String(value.suit))) && isStringArray(value.keywords);
 }
 

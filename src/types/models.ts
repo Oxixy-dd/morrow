@@ -4,6 +4,14 @@ export type Orientation = 'upright' | 'reversed';
 export type TarotSuit = 'Wands' | 'Cups' | 'Swords' | 'Pentacles';
 export type TarotCategory = 'Major Arcana' | 'Minor Arcana';
 
+export interface TarotInspiration {
+  colorName: string;
+  colorHex: string;
+  colorNote: string;
+  outfitTitle: string;
+  outfitDescription: string;
+}
+
 export interface TarotDefinition {
   id: string;
   name: string;
@@ -29,6 +37,8 @@ export interface DailyTarot {
   guidance: string;
   affirmation: string;
   drawnAt: string;
+  // Older draws remain readable; their suggestions are derived from cardId.
+  inspiration?: TarotInspiration;
 }
 
 export interface DailyJournal {

@@ -1,7 +1,9 @@
 import { useRouter } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { MoodChart, ReflectionCalendar } from '@/components/growth-insights';
+import { HistoryReview } from '@/components/history-review';
 import { Icon } from '@/components/icon';
 import { TarotCard } from '@/components/tarot-card';
 import { Button, Card, PageHeader, Screen, SectionTitle, styles } from '@/components/ui';
@@ -14,6 +16,7 @@ export default function GrowthScreen() {
   const { data, today } = useLocalData();
   const insights = growthInsights(data, today);
   const router = useRouter();
+  const [reviewDate, setReviewDate] = useState<string | null>(null);
   return <Screen>
     <PageHeader eyebrow="GROW AT YOUR OWN PACE" title="Personal Growth" subtitle="Small rituals. Meaningful changes." icon="growth" />
     <View style={s.sample}><View style={s.sampleDot} /><Text style={styles.small}>Your journey, one saved moment at a time.</Text></View>
@@ -23,10 +26,10 @@ export default function GrowthScreen() {
     </View>
     {insights.journalCount === 0 ? <Card><Text style={styles.sectionTitle}>Your story starts here.</Text><Text style={styles.body}>Save a mood and a few words in Journal. Your own patterns will begin to appear here.</Text><Button title="Write Your First Entry" icon="journal" onPress={() => router.push('/journal')} /></Card> : null}
     <MoodChart values={insights.points} />
-    <ReflectionCalendar today={today} recordedDates={insights.recordedDates} />
+    <ReflectionCalendar today={today} recordedDates={insights.recordedDates} tarotDates={new Set(insights.tarots.map(card => card.date))} onSelectDate={setReviewDate} />
     <View style={{ gap: 18 }}>
       <SectionTitle title="Cards along the way" note="Your recent draws" />
-      {insights.tarots.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.history}>{insights.tarots.map(card => <View key={card.date} style={s.historyItem}><TarotCard card={card} small /><Text numberOfLines={2} style={s.cardName}>{card.cardName}</Text><Text style={styles.small}>{card.orientation}</Text><Text style={styles.small}>{parseLocalDate(card.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Text></View>)}</ScrollView> : <Card><Text style={styles.body}>Your saved cards will gather here after your first daily draw.</Text><Button title="Find Today’s Card" secondary icon="sparkle" onPress={() => router.push('/')} /></Card>}
+      {insights.tarots.length ? <><Text style={styles.small}>Tap a card to read its saved guidance and journal.</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.history}>{insights.tarots.map(card => <Pressable key={card.date} accessibilityRole="button" accessibilityLabel={`Review ${card.cardName} from ${card.date}`} onPress={() => setReviewDate(card.date)} style={s.historyItem}><TarotCard card={card} small /><Text numberOfLines={2} style={s.cardName}>{card.cardName}</Text><Text style={styles.small}>{card.orientation}</Text><Text style={styles.small}>{parseLocalDate(card.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Text></Pressable>)}</ScrollView></> : <Card><Text style={styles.body}>Your saved cards will gather here after your first daily draw.</Text><Button title="Find Today’s Card" secondary icon="sparkle" onPress={() => router.push('/')} /></Card>}
     </View>
     <Card style={s.summary}>
       <View style={styles.row}><Icon name="growth" color={colors.gold} size={20} /><Text style={styles.eyebrow}>YOUR WEEKLY REFLECTION</Text></View>
@@ -35,6 +38,7 @@ export default function GrowthScreen() {
       <Text style={styles.body}>{insights.summary ?? 'Save your first journal entry to begin a weekly reflection based on your own check-ins.'}</Text>
       {insights.summary ? <><View style={s.divider} /><Text style={s.intention}>{insights.trend}</Text></> : null}
     </Card>
+    <HistoryReview date={reviewDate} today={today} data={data} onClose={() => setReviewDate(null)} onEditJournal={date => { setReviewDate(null); router.push({ pathname: '/journal', params: { date } }); }} />
   </Screen>;
 }
 

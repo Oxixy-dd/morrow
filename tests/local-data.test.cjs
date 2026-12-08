@@ -8,8 +8,10 @@ const { tarotDeck } = require(path.join(build, 'data/tarot.js'));
 const { localDateKey, shiftDate, isLocalDate } = require(path.join(build, 'utils/date.js'));
 const { createLocalStore, emptyData, STORAGE_KEY, defaultProfile } = require(path.join(build, 'services/local-store.js'));
 const { validateProfile, parseData } = require(path.join(build, 'services/validation.js'));
-const { createDailyTarot } = require(path.join(build, 'services/tarot.js'));
+const { createDailyTarot, getTarotInspiration } = require(path.join(build, 'services/tarot.js'));
 const { currentStreak, growthInsights } = require(path.join(build, 'services/growth.js'));
+const { historyDates, reviewForDate } = require(path.join(build, 'services/history.js'));
+const { randomOtherTrack } = require(path.join(build, 'services/audio.js'));
 
 function memory() {
   const values = new Map();
@@ -40,6 +42,33 @@ test('every card can be selected with both orientations and its own meaning', ()
     assert.equal(card.meaning, orientation === 'upright' ? tarotDeck[i].uprightMeaning : tarotDeck[i].reversedMeaning);
     assert.ok(card.guidance.includes(card.meaning));
   }
+});
+
+test('all 78 cards have distinct, stable colors and outfit suggestions', () => {
+  const suggestions = tarotDeck.map((_, index) => {
+    const numbers = [(index + 0.1) / 78, 0.1];
+    return createDailyTarot('2026-12-07', instant(), () => numbers.shift()).inspiration;
+  });
+  assert.equal(new Set(suggestions.map(item => item.colorName)).size, 78);
+  assert.equal(new Set(suggestions.map(item => item.colorHex)).size, 78);
+  assert.equal(new Set(suggestions.map(item => item.outfitDescription)).size, 78);
+  for (const item of suggestions) assert.match(item.colorHex, /^#[0-9A-F]{6}$/i);
+});
+
+test('legacy draws gain matching suggestions without redrawing or mutating stored records', async () => {
+  const adapter = memory(); const store = createLocalStore(adapter, instant);
+  const data = await store.draw((date, now) => createDailyTarot(date, now, () => 0));
+  const card = data.tarots['2026-12-07']; const expected = card.inspiration;
+  delete card.inspiration;
+  adapter.values.set(STORAGE_KEY, JSON.stringify(data));
+  const before = adapter.values.get(STORAGE_KEY);
+  const restored = await store.draw(() => { throw new Error('Must not redraw'); });
+  assert.deepEqual(getTarotInspiration(restored.tarots[card.date]), expected);
+  assert.equal(adapter.values.get(STORAGE_KEY), before);
+  const reversed = { ...card, orientation: 'reversed' };
+  assert.equal(getTarotInspiration(reversed).colorName, expected.colorName);
+  assert.notEqual(getTarotInspiration(reversed).outfitDescription, expected.outfitDescription);
+  assert.throws(() => parseData(JSON.stringify({ ...data, tarots: { [card.date]: { ...card, inspiration: { ...expected, colorHex: 'broken' } } } })));
 });
 
 test('concurrent draws produce one daily record and one random selection', async () => {
@@ -201,4 +230,45 @@ test('weekly window excludes older records and orders real tarot history newest 
   assert.equal(result.journalCount, 2); assert.ok(result.summary.includes('1 entry'));
   assert.deepEqual(result.tarots.map(card => card.date), ['2026-12-07', '2026-11-30']);
   assert.equal(parseData(JSON.stringify(data)).journals['2026-11-30'].date, '2026-11-30');
+});
+
+test('history reviews tarot-only, journal-only, and linked dates without generating data', async () => {
+  let now = new Date(2026, 10, 30, 12);
+  const adapter = memory(); const store = createLocalStore(adapter, () => now);
+  await store.draw(createDailyTarot);
+  await store.saveJournal(entry('2026-11-29', 'tender', 'A past journal with no card.'));
+  now = instant(); await store.draw(createDailyTarot);
+  const data = await store.saveJournal(entry('2026-12-07'));
+  const before = adapter.values.get(STORAGE_KEY);
+  assert.deepEqual(historyDates(data, '2026-12-07'), ['2026-12-07', '2026-11-30', '2026-11-29']);
+  assert.equal(reviewForDate(data, '2026-11-30', '2026-12-07').journal, undefined);
+  assert.equal(reviewForDate(data, '2026-11-29', '2026-12-07').tarot, undefined);
+  const linked = reviewForDate(data, '2026-12-07', '2026-12-07');
+  assert.equal(linked.journal.tarotDate, linked.tarot.date);
+  assert.equal(linked.journal.reflections[0].answer, 'A walk.');
+  for (const date of ['2026-12-08', '2026-11-31', 'bad', '2026-12-02']) assert.equal(reviewForDate(data, date, '2026-12-07'), null);
+  assert.equal(adapter.values.get(STORAGE_KEY), before);
+});
+
+test('shuffle can reach every other sound and never immediately repeats the current one', () => {
+  for (let current = 0; current < 3; current++) {
+    const choices = [0, 0.499, 0.5, 0.999, 1].map(value => randomOtherTrack(current, 3, () => value));
+    assert.ok(choices.every(index => index >= 0 && index < 3 && index !== current));
+    assert.deepEqual([...new Set(choices)].sort(), [0, 1, 2].filter(index => index !== current));
+  }
+  assert.equal(randomOtherTrack(0, 1), 0);
+});
+
+test('three original local audio files are distinct, valid 30-second WAV assets', async () => {
+  const crypto = require('node:crypto'); const hashes = new Set();
+  for (const name of ['quiet-orbit', 'moonlit-tide', 'dawn-drift']) {
+    const wav = await fs.readFile(path.join(__dirname, '..', 'assets', 'audio', `${name}.wav`));
+    assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+    assert.equal(wav.toString('ascii', 8, 12), 'WAVE');
+    assert.equal(wav.readUInt16LE(20), 1);
+    const duration = wav.readUInt32LE(40) / wav.readUInt32LE(28);
+    assert.equal(duration, 30);
+    hashes.add(crypto.createHash('sha256').update(wav).digest('hex'));
+  }
+  assert.equal(hashes.size, 3);
 });

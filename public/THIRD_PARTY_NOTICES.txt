@@ -6,7 +6,7 @@ The original template includes Expo and React logos. Those names and logos ident
 
 Tarot illustration and navigation icons: project SVG component source.
 Tarot meanings: original English reflection text prepared for this project.
-quiet-orbit.wav: original synthesized ambient audio prepared for this project.
+quiet-orbit.wav, moonlit-tide.wav, dawn-drift.wav: original synthesized ambient audio prepared for this project. The two additional sounds can be regenerated with scripts/generate-ambient.cjs; no third-party recordings are used.
 Profile photos are selected and stored locally by each visitor; no visitor photo is included in the build.
 
 Typography uses the visitor platform's system fonts; the current web build does not redistribute a separate font file. If later builds add font files, retain the corresponding upstream font license.

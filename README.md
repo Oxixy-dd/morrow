@@ -62,6 +62,17 @@ npx.cmd expo install --check
 
 ## GitHub Pages 作品集部署
 
+### 卡牌建议、历史回顾与音乐更新
+
+- Today 的幸运色、色块和穿搭建议按 78 张牌分别预设，并保存到新抽牌记录中。旧记录按已保存的卡牌 ID 和正逆位计算建议，不重抽、不清空存储。
+- Growth 的历史卡牌和日历中有记录的日期可点击，打开同一天的卡牌解读、幸运色、穿搭、情绪、完整日记和反思回答；弹窗中的 Edit This Journal 可进入对应日期编辑。只有卡牌或只有日记的日期也能回顾。
+- Journal 顶部 Review Past Entries 可展开已保存的历史日记；日期通过现有 `/journal?date=YYYY-MM-DD` 路由传递，不增加静态页面路径。编辑原日期不会创建重复记录。
+- Healing Audio 包含 Quiet orbit、Moonlit tide、Dawn drift 三首原创本地合成音频。Shuffle Sound 随机选择另一首，避免紧接着重复。音频循环播放；进入 Journal 尝试自动播放，离开、进入后台或关闭播放器会暂停。重新进入 Journal 会打开并恢复播放；手动暂停在当前页面内保持暂停。
+- 浏览器可能要求用户先点击才能有声播放。遇到拦截时展示英文提示，点击 Play 即可重试，不绕过浏览器限制。Android/iOS 的静音模式播放通过 Expo Audio 的 audio mode 配置处理，不启用后台播放。
+- 新增两首音频可用 `node scripts/generate-ambient.cjs` 确定性重新生成，不依赖外部下载。
+
+验收：选择不同历史卡牌比对颜色与穿搭；点击往月日历记录，查看完整日记并编辑、保存、刷新；在 Journal 观察自动播放进度，连续随机切换，暂停/关闭后确认不会自行重启；切换到 Growth 确认停止，回到 Journal 确认恢复。清空浏览器策略下首次自动播放被限制时，确认提示与 Play 按钮可用。
+
 当前部署目标：GitHub 仓库 `Oxixy-dd/morrow`，项目路径前缀 `/morrow`。公开仓库上传需在账号登录和公开文件检查完成后执行。
 
 本地构建与验证：

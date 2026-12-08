@@ -1,36 +1,83 @@
 import { useFocusEffect } from 'expo-router';
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { useCallback, useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { colors } from '@/constants/theme';
 import { Button, styles } from '@/components/ui';
+import { healingTracks } from '@/data/healing-tracks';
+import { randomOtherTrack } from '@/services/audio';
 
 function clock(seconds: number) {
   return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 }
 
 export function HealingAudio() {
-  const player = useAudioPlayer(require('../../assets/audio/quiet-orbit.wav'));
+  const [trackIndex, setTrackIndex] = useState(0);
+  const track = healingTracks[trackIndex];
+  const player = useAudioPlayer(track.source);
   const status = useAudioPlayerStatus(player);
   const [error, setError] = useState('');
   const [open, setOpen] = useState(true);
+  const [session, setSession] = useState(0);
+  const focused = useRef(false);
+  const isOpen = useRef(true);
+  const pending = useRef(false);
+  const wantsPlayback = useRef(false);
+  const generation = useRef(0);
 
-  useFocusEffect(useCallback(() => () => { player.pause(); }, [player]));
+  // Expo Audio's documented loop setting is an imperative native-player property.
+  /* eslint-disable react-hooks/immutability */
+  useEffect(() => { player.loop = true; }, [player]);
+  /* eslint-enable react-hooks/immutability */
+
+  const startPlayback = useCallback(async () => {
+    const request = generation.current;
+    try {
+      if (Platform.OS !== 'web') await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: false, interruptionMode: 'mixWithOthers' });
+      if (request !== generation.current || !focused.current || !isOpen.current || !wantsPlayback.current || AppState.currentState === 'background' || AppState.currentState === 'inactive') return;
+      player.play();
+    } catch {
+      if (request === generation.current && focused.current) setError('This sound couldn’t play. Please try again.');
+    }
+  }, [player]);
+
+  useFocusEffect(useCallback(() => {
+    focused.current = true; isOpen.current = true; pending.current = true; wantsPlayback.current = true; generation.current++;
+    setOpen(true); setError(''); setSession(value => value + 1);
+    return () => {
+      focused.current = false; pending.current = false; wantsPlayback.current = false; generation.current++;
+      player.pause();
+    };
+  }, [player]));
+
+  // Loading can finish after the tab is left, paused, or closed. Only the current
+  // focused playback request may start; failed autoplay is never retried in a loop.
+  useEffect(() => {
+    if (!focused.current || !open || !pending.current || !status.isLoaded || !player.isLoaded) return;
+    pending.current = false;
+    void startPlayback();
+  }, [status, player, open, session, trackIndex, startPlayback]);
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', state => { if (state !== 'active') player.pause(); });
+    const subscription = AppState.addEventListener('change', state => {
+      generation.current++;
+      if (state !== 'active') { pending.current = false; player.pause(); }
+      else if (focused.current && isOpen.current && wantsPlayback.current) { pending.current = true; setSession(value => value + 1); }
+    });
     return () => subscription.remove();
   }, [player]);
 
   async function togglePlayback() {
     try {
       setError('');
-      if (status.playing) player.pause();
+      generation.current++; pending.current = false;
+      if (status.playing) { wantsPlayback.current = false; player.pause(); }
       else {
+        wantsPlayback.current = true;
         if (status.didJustFinish || (status.duration > 0 && status.currentTime >= status.duration)) await player.seekTo(0);
-        player.play();
+        await startPlayback();
       }
     } catch {
       setError('This sound couldn’t play. Please try again.');
@@ -38,17 +85,29 @@ export function HealingAudio() {
   }
 
   async function closeAudio() {
-    try { player.pause(); await player.seekTo(0); setOpen(false); setError(''); }
+    generation.current++; pending.current = false; wantsPlayback.current = false; isOpen.current = false;
+    setOpen(false);
+    try { player.pause(); if (player.isLoaded) await player.seekTo(0); setError(''); }
     catch { setError('This sound couldn’t close. Please try again.'); }
   }
 
-  if (!open) return <View style={s.container}><Text style={styles.eyebrow}>HEALING AUDIO</Text><Button title="Open Audio" secondary icon="headphones" onPress={() => setOpen(true)} /></View>;
+  function openAudio() {
+    generation.current++; pending.current = true; wantsPlayback.current = true; isOpen.current = true;
+    setError(''); setOpen(true); setSession(value => value + 1);
+  }
+
+  function shuffle() {
+    generation.current++; pending.current = true; wantsPlayback.current = true;
+    player.pause(); setError(''); setTrackIndex(current => randomOtherTrack(current, healingTracks.length));
+  }
+
+  if (!open) return <View style={s.container}><Text style={styles.eyebrow}>HEALING AUDIO</Text><Button title="Open Audio" secondary icon="headphones" onPress={openAudio} /></View>;
 
   return (
     <View style={s.container}>
       <View style={styles.row}><Icon name="headphones" size={17} /><Text style={styles.eyebrow}>HEALING AUDIO</Text></View>
-      <Text style={styles.sectionTitle}>Quiet orbit</Text>
-      <Text style={styles.body}>A soft place to land. Unclench your jaw, let your shoulders drop, and just be.</Text>
+      <Text accessibilityLiveRegion="polite" style={styles.sectionTitle}>{track.title}</Text>
+      <Text style={styles.body}>{track.description}</Text>
       <View style={styles.row}>
         <Pressable accessibilityRole="button" accessibilityLabel={status.playing ? 'Pause healing audio' : 'Play healing audio'} disabled={!status.isLoaded} accessibilityState={{ disabled: !status.isLoaded }} onPress={() => { void togglePlayback(); }} style={({ pressed }) => [s.play, { opacity: pressed || !status.isLoaded ? 0.6 : 1 }]}>
           <Icon name={status.playing ? 'pause' : 'play'} color="#FFFFFF" size={23} />
@@ -59,7 +118,10 @@ export function HealingAudio() {
         </View>
       </View>
       {error ? <Text accessibilityRole="alert" style={styles.small}>{error}</Text> : null}
-      <Button title="Close Audio" secondary disabled={!status.isLoaded} onPress={() => { void closeAudio(); }} />
+      {status.error && !status.playing ? <Text accessibilityRole="alert" style={styles.small}>{Platform.OS === 'web' && /notallowed|not allowed|interact|gesture|user|autoplay/i.test(status.error) ? 'Your browser needs a tap to start audio. Tap Play to listen.' : 'This sound couldn’t load or play. Try Play again or switch sounds.'}</Text> : null}
+      <Text style={styles.small}>Plays when you enter Journal. Pauses when you leave.</Text>
+      <Button title="Shuffle Sound" secondary icon="headphones" onPress={shuffle} />
+      <Button title="Close Audio" secondary onPress={() => { void closeAudio(); }} />
     </View>
   );
 }

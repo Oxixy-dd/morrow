@@ -31,7 +31,7 @@ export function MoodChart({ values }: { values: MoodPoint[] }) {
   </Card>;
 }
 
-export function ReflectionCalendar({ today, recordedDates }: { today: string; recordedDates: Set<string> }) {
+export function ReflectionCalendar({ today, recordedDates, tarotDates, onSelectDate }: { today: string; recordedDates: Set<string>; tarotDates: Set<string>; onSelectDate: (date: string) => void }) {
   const [offset, setOffset] = useState(0);
   const current = parseLocalDate(today);
   const visible = new Date(current.getFullYear(), current.getMonth() + offset, 1, 12);
@@ -42,15 +42,18 @@ export function ReflectionCalendar({ today, recordedDates }: { today: string; re
   return <Card>
     <SectionTitle title="Little moments, adding up" />
     <View style={styles.between}><Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => setOffset(value => value - 1)} style={s.monthButton}><Text style={styles.body}>‹</Text></Pressable><Text style={styles.body}>{visible.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</Text><Pressable accessibilityRole="button" accessibilityLabel="Next month" disabled={offset >= 0} accessibilityState={{ disabled: offset >= 0 }} onPress={() => setOffset(value => Math.min(0, value + 1))} style={s.monthButton}><Text style={[styles.body, offset >= 0 && { opacity: 0.3 }]}>›</Text></Pressable></View>
-    <View style={styles.row}><View style={s.legendDot} /><Text style={styles.small}>Saved journal</Text></View>
+    <View style={styles.row}><View style={s.legendDot} /><Text style={styles.small}>Saved journal</Text><View style={[s.legendDot, { backgroundColor: colors.gold }]} /><Text style={styles.small}>Saved card</Text></View>
+    <Text style={styles.small}>Tap a marked day to revisit your card and journal.</Text>
     <View style={s.calendar}>
       {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => <View key={`label-${i}`} style={s.cell}><Text style={styles.small}>{day}</Text></View>)}
       {cells.map((day, i) => {
         if (day < 1 || day > days) return <View key={i} style={s.cell} />;
         const date = localDateKey(new Date(year, month, day, 12));
         const recorded = recordedDates.has(date);
+        const hasTarot = tarotDates.has(date);
+        const canReview = date <= today && (recorded || hasTarot);
         const isToday = date === today;
-        return <View key={i} accessibilityLabel={`${date}${recorded ? ', saved journal' : ''}${isToday ? ', today' : ''}`} style={s.cell}><View style={[s.date, recorded && s.recorded, isToday && s.today]}><Text style={[s.dateText, date > today && { color: '#B8B1C0' }, recorded && { color: colors.purple, fontWeight: '600' }]}>{day}</Text>{recorded ? <View style={s.tinyDot} /> : null}</View></View>;
+        return <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${canReview ? 'Review ' : ''}${date}${recorded ? ', saved journal' : ''}${hasTarot ? ', saved card' : ''}${isToday ? ', today' : ''}`} disabled={!canReview} accessibilityState={{ disabled: !canReview }} onPress={() => onSelectDate(date)} style={s.cell}><View style={[s.date, recorded && s.recorded, isToday && s.today]}><Text style={[s.dateText, date > today && { color: '#B8B1C0' }, recorded && { color: colors.purple, fontWeight: '600' }]}>{day}</Text>{canReview ? <View style={[s.tinyDot, !recorded && { backgroundColor: colors.gold }]} /> : null}</View></Pressable>;
       })}
     </View>
   </Card>;
