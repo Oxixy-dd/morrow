@@ -1,5 +1,5 @@
 import { moods } from '../data/journal';
-import type { DailyJournal, LocalData, LocalDate } from '../types/models';
+import type { DailyJournal, LocalData, LocalDate, MoodId } from '../types/models';
 import { dateLabel, shiftDate } from '../utils/date';
 
 export interface MoodPoint { date: LocalDate; value: number | null; label: string }
@@ -31,6 +31,7 @@ export function growthInsights(data: LocalData, today: LocalDate) {
     streak: currentStreak(data.journals, today),
     points,
     recordedDates: new Set(journals.map(journal => journal.date)),
+    journalMoods: Object.fromEntries(journals.map(journal => [journal.date, journal.mood])) as Record<LocalDate, MoodId>,
     tarots: Object.values(data.tarots).filter(tarot => tarot.date <= today).sort((a, b) => b.date.localeCompare(a.date)),
     summary, trend,
     range: `${dateLabel(shiftDate(today, -6))} – ${dateLabel(today)}`,

@@ -1,6 +1,7 @@
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { TarotCard } from '@/components/tarot-card';
+import { MoodIcon } from '@/components/mood-icon';
 import { TarotInspiration } from '@/components/tarot-inspiration';
 import { Button, Card, styles } from '@/components/ui';
 import { colors } from '@/constants/theme';
@@ -37,7 +38,7 @@ export function HistoryReview({ date, today, data, onClose, onEditJournal }: {
           <Card>
             <Text accessibilityRole="header" style={styles.sectionTitle}>Your journal</Text>
             {journal ? <>
-              <Text style={styles.body}>{mood?.face} {mood?.label}</Text>
+              <View style={styles.row}><MoodIcon mood={journal.mood} size={28} /><Text style={styles.body}>{mood?.label}</Text></View>
               <Text selectable style={styles.body}>{journal.text}</Text>
               {journal.reflections.map((item, index) => <View key={`${index}-${item.question}`} style={{ gap: 6 }}><Text style={styles.label}>{item.question}</Text><Text selectable style={styles.body}>{item.answer || 'No answer saved.'}</Text></View>)}
               <Button title="Edit This Journal" icon="edit" onPress={() => onEditJournal(review.date)} />

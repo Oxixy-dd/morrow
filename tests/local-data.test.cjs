@@ -196,6 +196,25 @@ test('fresh install has no fictional journals, draws, mood values, or weekly sum
   assert.equal(result.journalCount, 0); assert.equal(result.streak, 0);
   assert.equal(result.tarots.length, 0); assert.equal(result.recordedDates.size, 0);
   assert.equal(result.summary, null); assert.ok(result.points.every(point => point.value === null));
+  assert.deepEqual(result.journalMoods, {});
+});
+
+test('monthly mood overview follows saved history, edits, deletion, and storage reload', async () => {
+  const adapter = memory(); const store = createLocalStore(adapter, instant);
+  const values = ['low', 'tender', 'okay', 'good', 'radiant'];
+  for (let index = 0; index < values.length; index++) await store.saveJournal(entry(`2026-11-${24 + index}`, values[index]));
+  let restored = await createLocalStore(adapter, instant).read();
+  let insights = growthInsights(restored, '2026-12-07');
+  for (let index = 0; index < values.length; index++) assert.equal(insights.journalMoods[`2026-11-${24 + index}`], values[index]);
+  assert.equal(insights.journalMoods['2026-11-29'], undefined);
+  assert.ok(insights.points.every(point => point.value === null));
+  await store.saveJournal(entry('2026-11-24', 'radiant'));
+  await store.deleteJournal('2026-11-25');
+  restored = await createLocalStore(adapter, instant).read();
+  insights = growthInsights(restored, '2026-12-07');
+  assert.equal(insights.journalMoods['2026-11-24'], 'radiant');
+  assert.equal(insights.journalMoods['2026-11-25'], undefined);
+  assert.equal(Object.keys(insights.journalMoods).length, 4);
 });
 
 test('streak counts today or yesterday, and breaks at missing dates', async () => {

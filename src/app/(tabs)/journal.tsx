@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { HealingAudio } from '@/components/audio-player';
+import { MoodIcon } from '@/components/mood-icon';
 import { Button, Card, PageHeader, Screen, SectionTitle, styles } from '@/components/ui';
 import { colors, serif } from '@/constants/theme';
 import { moods, reflectionPrompts } from '@/data/journal';
@@ -80,7 +81,7 @@ function JournalEditor({ date }: { date: string }) {
         <Text style={styles.body}>There’s no right way to feel. Start where you are.</Text>
         <View style={s.moods}>
           {moods.map(item => <Pressable key={item.id} disabled={busy} accessibilityRole="button" accessibilityLabel={`Feeling ${item.label.toLowerCase()}`} accessibilityState={{ selected: mood === item.id }} onPress={() => { setMood(item.id); setMessage(''); }} style={[s.mood, mood === item.id && s.moodSelected]}>
-            <Text style={s.emoji}>{item.face}</Text><Text style={[s.moodLabel, mood === item.id && { color: colors.purple, fontWeight: '700' }]}>{item.label}</Text>
+            <MoodIcon mood={item.id} /><Text style={[s.moodLabel, mood === item.id && { color: colors.purple, fontWeight: '700' }]}>{item.label}</Text>
           </Pressable>)}
         </View>
       </Card>
@@ -111,7 +112,6 @@ const s = StyleSheet.create({
   moods: { flexDirection: 'row', justifyContent: 'space-between', gap: 3, marginHorizontal: -9, marginTop: 6 },
   mood: { alignItems: 'center', paddingVertical: 12, paddingHorizontal: 3, gap: 8, flex: 1, borderRadius: 15, borderWidth: 1, borderColor: 'transparent' },
   moodSelected: { backgroundColor: colors.lavender, borderColor: '#CDBEE3' },
-  emoji: { fontSize: 27 },
   moodLabel: { fontSize: 10, color: colors.secondaryText },
   journalInput: { minHeight: 200, lineHeight: 25, padding: 20, borderRadius: 22 },
   reflection: { backgroundColor: '#F0EEE7', borderColor: '#E8E3D7', gap: 12 },
